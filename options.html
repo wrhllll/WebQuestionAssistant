@@ -7,9 +7,37 @@
     <link rel="stylesheet" href="styles.css">
   </head>
   <body class="options">
+    <header class="app-topbar">
+      <a class="brand" href="#" aria-label="网页题目助手">
+        <img class="brand-mark" src="icons/brand.svg" alt="">
+        <span>网页题目助手</span>
+      </a>
+      <div class="topbar-actions">
+        <div class="palette" role="group" aria-label="快速切换主题色">
+          <button class="swatch" type="button" aria-label="蓝色" aria-pressed="true" data-color="#4D6BFE"></button>
+          <button class="swatch" type="button" aria-label="绿色" aria-pressed="false" data-color="#20A879"></button>
+          <button class="swatch" type="button" aria-label="红色" aria-pressed="false" data-color="#E5484D"></button>
+          <button class="swatch" type="button" aria-label="黄色" aria-pressed="false" data-color="#E3A914"></button>
+          <button class="swatch" type="button" aria-label="紫色" aria-pressed="false" data-color="#8B5CF6"></button>
+        </div>
+        <div class="theme-control">
+          <button id="theme-trigger" class="theme-trigger" type="button" aria-label="切换显示模式" aria-expanded="false">
+            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"></svg>
+          </button>
+          <div id="theme-menu" class="theme-menu" role="menu" hidden>
+            <button class="theme-option" type="button" role="menuitemradio" data-mode="light" aria-checked="true">浅色模式</button>
+            <button class="theme-option" type="button" role="menuitemradio" data-mode="dark" aria-checked="false">深色模式</button>
+            <button class="theme-option" type="button" role="menuitemradio" data-mode="system" aria-checked="false">跟随系统设置</button>
+          </div>
+        </div>
+        <button id="focus-api-settings" class="api-button" type="button">API 设置</button>
+      </div>
+    </header>
     <main>
-      <h1>网页题目助手设置</h1>
-      <p class="hint">可预设默认工作模式，并像 cc-switch 一样管理多套视觉 API 档案一键切换。API Key 仅保存在本机扩展存储中。</p>
+      <header class="settings-intro">
+        <h1>API 设置</h1>
+        <p class="hint">管理弹窗操作、解题方式与视觉 API 配置。API Key 仅保存在本机扩展存储中。</p>
+      </header>
 
       <div id="update-banner" class="update-banner" hidden>
         <span id="update-text"></span>
@@ -19,7 +47,16 @@
         </div>
       </div>
 
-      <section class="options-card">
+      <div class="settings-layout">
+        <nav class="settings-directory" aria-label="设置目录">
+          <span class="settings-directory-label">设置目录</span>
+          <a class="settings-link" href="#settings-popup">弹窗界面风格</a>
+          <a class="settings-link" href="#settings-workflow">默认工作模式</a>
+          <a class="settings-link" href="#settings-api">API 配置档案</a>
+          <a class="settings-link" href="#settings-profile-editor">配置编辑</a>
+        </nav>
+        <div class="settings-content">
+      <section id="settings-popup" class="options-card popup-settings-card">
         <h2>弹窗界面风格</h2>
         <div class="mode-switcher" role="radiogroup" aria-label="弹窗界面风格">
           <label class="mode-option">
@@ -33,7 +70,7 @@
         </div>
       </section>
 
-      <section class="options-card">
+      <section id="settings-workflow" class="options-card">
         <h2>默认工作模式</h2>
         <div class="mode-switcher" role="radiogroup" aria-label="默认工作模式">
           <label class="mode-option">
@@ -60,7 +97,7 @@
         </div>
       </section>
 
-      <section class="options-card">
+      <section id="settings-api" class="options-card">
         <div class="section-heading">
           <h2>API 配置档案</h2>
           <button id="new-profile" class="secondary-button" type="button">+ 新增配置</button>
@@ -68,7 +105,7 @@
         <div id="profile-list" class="profile-list"></div>
       </section>
 
-      <section class="options-card">
+      <section id="settings-profile-editor" class="options-card">
         <h2 id="editor-title">新增 API 配置</h2>
         <form id="settings-form">
           <label for="provider-preset">服务商预设</label>
@@ -102,8 +139,12 @@
       </section>
 
       <p id="settings-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
     </main>
     <script src="api-profiles.js"></script>
+    <script src="app-theme.js"></script>
     <script src="options.js"></script>
+    <script src="options-ui.js"></script>
   </body>
 </html>

@@ -34,6 +34,9 @@ let addQuestionMode = false;
 let activeQuestionId = "";
 let recropQuestionId = "";
 const expandedQuestionIds = new Set();
+let directoryScrollTimer;
+let pageScrollTimer;
+let suppressPageScrollSyncUntil = 0;
 
 function setStatus(message, isError = false) {
   statusElement.textContent = message;
@@ -74,14 +77,14 @@ function questionStatusLabel(status) {
 
 function createQuestionCard(question, index) {
   const card = document.createElement("article");
-  card.className = "question-card";
+  card.className = `question-card${question.id === activeQuestionId ? " is-current" : ""}${expandedQuestionIds.has(question.id) ? " is-expanded" : ""}`;
   card.dataset.questionId = question.id;
   card.id = `question-card-${question.id}`;
 
   const heading = document.createElement("div");
   heading.className = "question-heading";
   const title = document.createElement("h3");
-  title.textContent = `第 ${question.number || index + 1} 题`;
+  title.textContent = String(question.number || index + 1);
   const badge = document.createElement("span");
   badge.className = `question-status status-${question.status}`;
   badge.textContent = questionStatusLabel(question.status);
@@ -91,7 +94,19 @@ function createQuestionCard(question, index) {
   toggle.dataset.questionId = question.id;
   toggle.setAttribute("aria-controls", `question-details-${question.id}`);
   toggle.setAttribute("aria-expanded", String(expandedQuestionIds.has(question.id)));
-  toggle.textContent = expandedQuestionIds.has(question.id) ? "收起" : "展开";
+  const toggleLabel = document.createElement("span");
+  toggleLabel.textContent = expandedQuestionIds.has(question.id) ? "收起" : "展开";
+  const toggleIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  toggleIcon.setAttribute("viewBox", "0 0 16 16");
+  toggleIcon.setAttribute("fill", "none");
+  toggleIcon.setAttribute("stroke", "currentColor");
+  toggleIcon.setAttribute("stroke-width", "1.8");
+  toggleIcon.setAttribute("stroke-linecap", "round");
+  toggleIcon.setAttribute("aria-hidden", "true");
+  const togglePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  togglePath.setAttribute("d", "m4 6 4 4 4-4");
+  toggleIcon.append(togglePath);
+  toggle.append(toggleLabel, toggleIcon);
   const removeButton = document.createElement("button");
   removeButton.type = "button";
   removeButton.className = "question-delete";
@@ -103,9 +118,9 @@ function createQuestionCard(question, index) {
   card.append(heading);
 
   const details = document.createElement("div");
-  details.className = "question-details";
+  details.className = `question-details${expandedQuestionIds.has(question.id) ? "" : " is-collapsed"}`;
   details.id = `question-details-${question.id}`;
-  details.hidden = !expandedQuestionIds.has(question.id);
+  details.setAttribute("aria-hidden", String(!expandedQuestionIds.has(question.id)));
 
   const crop = document.createElement("img");
   crop.className = "question-crop";
@@ -198,6 +213,10 @@ function createQuestionCard(question, index) {
     retry.disabled = requestActive;
     details.append(retry);
   }
+  const detailsInner = document.createElement("div");
+  detailsInner.className = "question-details-inner";
+  detailsInner.append(...details.childNodes);
+  details.append(detailsInner);
   card.append(details);
   return card;
 }
@@ -209,10 +228,14 @@ function renderQuestionDirectory(questions) {
     link.type = "button";
     link.className = "question-directory-link";
     link.dataset.questionId = question.id;
-    link.textContent = `第 ${question.number || index + 1} 题`;
+    link.textContent = String(question.number || index + 1);
     link.setAttribute("aria-label", `跳转到第 ${question.number || index + 1} 题`);
+    link.setAttribute("aria-current", String(question.id === activeQuestionId));
     return link;
   }));
+  if (activeQuestionId) {
+    requestAnimationFrame(() => centerQuestionDirectory(activeQuestionId, "auto"));
+  }
 }
 
 function renderRecord() {
@@ -226,6 +249,10 @@ function renderRecord() {
   }
 
   const questions = Array.isArray(record.questions) ? record.questions : [];
+  if (!questions.some((question) => question.id === activeQuestionId)) {
+    activeQuestionId = questions.find((question) => question.status === "solving")?.id ||
+      questions[0]?.id || "";
+  }
   questionsSection.hidden = questions.length === 0 &&
     record.status !== "awaiting_confirmation" && !record.confirmedAt;
   renderQuestionDirectory(questions);
@@ -289,6 +316,130 @@ function renderRecord() {
   retryButton.textContent = questions.length ? "重试未完成题目" : "重新识别题目";
   updateControls();
 }
+
+function centerQuestionDirectory(
+  questionId,
+  behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+) {
+  const link = [...questionDirectoryList.querySelectorAll(".question-directory-link")]
+    .find((item) => item.dataset.questionId === questionId);
+  if (!link) {
+    return;
+  }
+  const navRect = questionDirectory.getBoundingClientRect();
+  const linkRect = link.getBoundingClientRect();
+  const targetTop = questionDirectory.scrollTop + linkRect.top - navRect.top -
+    (questionDirectory.clientHeight - linkRect.height) / 2;
+  const maxTop = questionDirectory.scrollHeight - questionDirectory.clientHeight;
+  const top = Math.max(0, Math.min(targetTop, maxTop));
+  if (behavior === "auto") {
+    questionDirectory.scrollTop = top;
+  } else {
+    questionDirectory.scrollTo({ top, behavior });
+  }
+}
+
+function setQuestionExpanded(questionId, expanded) {
+  const card = document.getElementById(`question-card-${questionId}`);
+  const details = card?.querySelector(".question-details");
+  const toggle = card?.querySelector(".question-toggle");
+  if (!card || !details || !toggle) {
+    return;
+  }
+  details.classList.toggle("is-collapsed", !expanded);
+  details.setAttribute("aria-hidden", String(!expanded));
+  card.classList.toggle("is-expanded", expanded);
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.querySelector("span").textContent = expanded ? "收起" : "展开";
+}
+
+function selectQuestion(questionId, {
+  expand = false,
+  scrollDirectory = true,
+  scrollCard = false
+} = {}) {
+  const question = record?.questions?.find((item) => item.id === questionId);
+  if (!question) {
+    return;
+  }
+  activeQuestionId = questionId;
+  questionsList.querySelectorAll(".question-card").forEach((card) => {
+    card.classList.toggle("is-current", card.dataset.questionId === questionId);
+  });
+  questionDirectoryList.querySelectorAll(".question-directory-link").forEach((link) => {
+    link.setAttribute("aria-current", String(link.dataset.questionId === questionId));
+  });
+  if (expand) {
+    expandedQuestionIds.add(questionId);
+    setQuestionExpanded(questionId, true);
+  }
+  if (scrollDirectory) {
+    centerQuestionDirectory(questionId);
+  }
+  if (scrollCard) {
+    const card = document.getElementById(`question-card-${questionId}`);
+    if (card) {
+      suppressPageScrollSyncUntil = Date.now() + 1200;
+      card.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center"
+      });
+    }
+  }
+}
+
+function selectDirectoryCenter() {
+  const centerY = questionDirectory.getBoundingClientRect().top + questionDirectory.clientHeight / 2;
+  let closest = null;
+  let distance = Number.POSITIVE_INFINITY;
+  questionDirectoryList.querySelectorAll(".question-directory-link").forEach((link) => {
+    const rect = link.getBoundingClientRect();
+    const currentDistance = Math.abs(rect.top + rect.height / 2 - centerY);
+    if (currentDistance < distance) {
+      closest = link;
+      distance = currentDistance;
+    }
+  });
+  if (closest && closest.dataset.questionId !== activeQuestionId) {
+    selectQuestion(closest.dataset.questionId, { expand: true, scrollDirectory: false, scrollCard: true });
+  }
+}
+
+function selectPageCenter() {
+  if (!record?.questions?.length || Date.now() < suppressPageScrollSyncUntil) {
+    return;
+  }
+  const centerY = window.innerHeight / 2;
+  let closest = null;
+  let distance = Number.POSITIVE_INFINITY;
+  questionsList.querySelectorAll(".question-card").forEach((card) => {
+    const rect = card.getBoundingClientRect();
+    const currentDistance = Math.abs(rect.top + Math.min(rect.height, window.innerHeight) / 2 - centerY);
+    if (currentDistance < distance) {
+      closest = card;
+      distance = currentDistance;
+    }
+  });
+  if (closest && closest.dataset.questionId !== activeQuestionId) {
+    selectQuestion(closest.dataset.questionId, { scrollDirectory: true });
+  }
+}
+
+questionDirectory.addEventListener("scroll", () => {
+  window.clearTimeout(directoryScrollTimer);
+  directoryScrollTimer = window.setTimeout(selectDirectoryCenter, 180);
+}, { passive: true });
+questionDirectory.addEventListener("scrollend", () => {
+  window.clearTimeout(directoryScrollTimer);
+  selectDirectoryCenter();
+}, { passive: true });
+window.addEventListener("scroll", () => {
+  if (Date.now() < suppressPageScrollSyncUntil) {
+    suppressPageScrollSyncUntil = Date.now() + 600;
+  }
+  window.clearTimeout(pageScrollTimer);
+  pageScrollTimer = window.setTimeout(selectPageCenter, 180);
+}, { passive: true });
 
 function getEndpointPermission(endpoint) {
   let url;
@@ -1717,10 +1868,7 @@ questionDirectoryList.addEventListener("click", (event) => {
   if (!button) {
     return;
   }
-  expandedQuestionIds.add(button.dataset.questionId);
-  renderRecord();
-  const card = document.getElementById(`question-card-${button.dataset.questionId}`);
-  card?.scrollIntoView({ behavior: "smooth", block: "start" });
+  selectQuestion(button.dataset.questionId, { expand: true, scrollDirectory: true, scrollCard: true });
 });
 
 questionsList.addEventListener("change", (event) => {
@@ -1763,18 +1911,23 @@ questionsList.addEventListener("click", async (event) => {
   const toggle = event.target.closest(".question-toggle");
   if (toggle) {
     const questionId = toggle.dataset.questionId;
-    if (expandedQuestionIds.has(questionId)) {
+    const expanded = !expandedQuestionIds.has(questionId);
+    if (!expanded) {
       expandedQuestionIds.delete(questionId);
     } else {
       expandedQuestionIds.add(questionId);
     }
-    renderRecord();
+    selectQuestion(questionId);
+    setQuestionExpanded(questionId, expanded);
     return;
   }
   const card = event.target.closest(".question-card");
+  if (card && !event.target.closest(".question-delete")) {
+    activeQuestionId = card.dataset.questionId;
+    selectQuestion(activeQuestionId, { scrollDirectory: true });
+  }
   if (card && record?.status === "awaiting_confirmation" &&
       !event.target.closest(".question-delete")) {
-    activeQuestionId = card.dataset.questionId;
     renderCropEditorBoxes();
   }
   const deleteButton = event.target.closest(".question-delete");
