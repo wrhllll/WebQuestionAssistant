@@ -7,14 +7,41 @@
     <link rel="stylesheet" href="styles.css">
   </head>
   <body class="results">
+    <header class="app-topbar">
+      <a class="brand" href="#" aria-label="网页题目助手">
+        <img class="brand-mark" src="icons/brand.svg" alt="">
+        <span>网页题目助手</span>
+      </a>
+      <div class="topbar-actions">
+        <div class="palette" role="group" aria-label="快速切换主题色">
+          <button class="swatch" type="button" aria-label="蓝色" aria-pressed="true" data-color="#4D6BFE"></button>
+          <button class="swatch" type="button" aria-label="绿色" aria-pressed="false" data-color="#20A879"></button>
+          <button class="swatch" type="button" aria-label="红色" aria-pressed="false" data-color="#E5484D"></button>
+          <button class="swatch" type="button" aria-label="黄色" aria-pressed="false" data-color="#E3A914"></button>
+          <button class="swatch" type="button" aria-label="紫色" aria-pressed="false" data-color="#8B5CF6"></button>
+        </div>
+        <div class="theme-control">
+          <button id="theme-trigger" class="theme-trigger" type="button" aria-label="切换显示模式" aria-expanded="false">
+            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"></svg>
+          </button>
+          <div id="theme-menu" class="theme-menu" role="menu" hidden>
+            <button class="theme-option" type="button" role="menuitemradio" data-mode="light" aria-checked="true">浅色模式</button>
+            <button class="theme-option" type="button" role="menuitemradio" data-mode="dark" aria-checked="false">深色模式</button>
+            <button class="theme-option" type="button" role="menuitemradio" data-mode="system" aria-checked="false">跟随系统设置</button>
+          </div>
+        </div>
+        <button id="open-settings" class="api-button" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3.1 1.3v.2a1.8 1.8 0 0 1-3.6 0v-.2A1.8 1.8 0 0 0 7.1 17l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-1.3-3.1h-.2a1.8 1.8 0 0 1 0-3.6h.2A1.8 1.8 0 0 0 4.6 5.2l-.1-.1A1.8 1.8 0 1 1 7 2.6l.1.1a1.8 1.8 0 0 0 3.1-1.3v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3.1 1.3l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 1.3 3.1h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-1.3 3.1Z" transform="translate(1 2) scale(.91)"/></svg>
+          API 设置
+        </button>
+      </div>
+    </header>
     <main>
       <header class="results-heading">
         <div>
-          <h1>题目截图与解答</h1>
           <p id="result-status" class="status" role="status" aria-live="polite">正在加载本次截图…</p>
         </div>
         <div class="results-actions">
-          <button id="open-settings" class="secondary-button" type="button">API 设置</button>
           <button id="cancel-questions" class="secondary-button cancel-button" type="button" hidden>取消处理</button>
           <button id="retry-answer" class="secondary-button" type="button" hidden>重试解答</button>
         </div>
@@ -23,7 +50,6 @@
         <h2 id="questions-title">识别出的题目截图</h2>
         <div class="questions-layout">
           <nav id="question-directory" class="question-directory" aria-label="题目目录" hidden>
-            <h3>题目目录</h3>
             <div id="question-directory-list" class="question-directory-list"></div>
           </nav>
           <div class="questions-content">
@@ -61,6 +87,7 @@
     <script src="api-profiles.js"></script>
     <script src="exporter.js"></script>
     <script src="answer-renderer.js"></script>
+    <script src="app-theme.js"></script>
     <script src="results.js"></script>
   </body>
 </html>

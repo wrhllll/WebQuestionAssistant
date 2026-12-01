@@ -153,7 +153,9 @@
         throw new Error("initial question boxes were not ordered");
       }
       if (document.querySelectorAll(".question-directory-link").length !== 3 ||
-          [...document.querySelectorAll(".question-details")].some((details) => !details.hidden) ||
+          [...document.querySelectorAll(".question-details")].some((details) =>
+            details.getAttribute("aria-hidden") !== "true" ||
+            !details.classList.contains("is-collapsed")) ||
           document.querySelectorAll(".question-number-input").length !== 3) {
         throw new Error("question directory or default-collapsed cards were not rendered");
       }
@@ -181,7 +183,8 @@
         throw new Error("PDF export did not use the three reviewed crops locally");
       }
       document.querySelector('.question-directory-link[data-question-id="q1"]').click();
-      if (document.querySelector('.question-card[data-question-id="q1"] .question-details').hidden) {
+      if (document.querySelector('.question-card[data-question-id="q1"] .question-details')
+        .classList.contains("is-collapsed")) {
         throw new Error("directory navigation did not expand its question");
       }
       const initialQ1 = { ...question(1).crop };
@@ -269,7 +272,7 @@
       }
       const cards = [...document.querySelectorAll(".question-card")];
       if (cards.map((card) => card.querySelector("h3").textContent).join("|") !==
-          "第 1 题|第 2 题|第 3 题" ||
+          "1|2|3" ||
           cards.some((card) => !card.querySelector(".answer-content"))) {
         throw new Error("final answers were not bound to the retained numbered crop cards");
       }
@@ -323,7 +326,7 @@
       const renumbered = window.testRecord.questions;
       if (renumbered.map((item) => item.number).join(",") !== "1,2,3" ||
           [...document.querySelectorAll(".question-directory-link")].map((item) => item.textContent).join("|") !==
-            "第 1 题|第 2 题|第 3 题") {
+            "1|2|3") {
         throw new Error("post-solve deletion did not update card and directory numbering");
       }
       window.confirmAnswers.push(false);

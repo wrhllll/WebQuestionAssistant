@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v2.2.0, defaults to manifest version)"
+        description: "Release tag (e.g. v3.0.0, defaults to manifest version)"
         required: false
 
 permissions:
@@ -26,16 +26,16 @@ jobs:
           MANIFEST_VERSION=$(node -p 'JSON.parse(require("fs").readFileSync("manifest.json","utf8")).version')
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             TAG="${GITHUB_REF_NAME}"
-            TAG_VERSION="${TAG#v}"
-            if [[ "${TAG_VERSION}" != "${MANIFEST_VERSION}" ]]; then
-              echo "Tag version (${TAG_VERSION}) does not match manifest.json version (${MANIFEST_VERSION})." >&2
-              exit 1
-            fi
           else
             TAG="${{ github.event.inputs.tag }}"
             if [[ -z "${TAG}" ]]; then
               TAG="v${MANIFEST_VERSION}"
             fi
+          fi
+          TAG_VERSION="${TAG#v}"
+          if [[ "${TAG_VERSION}" != "${MANIFEST_VERSION}" ]]; then
+            echo "Tag version (${TAG_VERSION}) does not match manifest.json version (${MANIFEST_VERSION})." >&2
+            exit 1
           fi
           echo "version=${MANIFEST_VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
@@ -58,9 +58,13 @@ jobs:
             results.js \
             result-store.js \
             answer-renderer.js \
+            app-theme.js \
+            options-ui.js \
             styles.css \
             README.md \
             "${STAGE_DIR}/"
+          mkdir -p "${STAGE_DIR}/icons"
+          cp icons/brand.svg icons/icon16.png icons/icon32.png icons/icon48.png icons/icon128.png "${STAGE_DIR}/icons/"
           (cd "${STAGE_DIR}" && zip -r "../web-question-assistant-v${{ steps.meta.outputs.version }}.zip" .)
 
       - name: Create or update GitHub Release

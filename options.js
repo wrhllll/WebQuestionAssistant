@@ -97,7 +97,9 @@ function startNewProfile() {
 
 function startEditProfile(profile) {
   editingProfileId = profile.id;
-  editorTitle.textContent = `编辑配置：${profile.name}`;
+  editorTitle.textContent = profile.name === "默认配置"
+    ? "编辑配置"
+    : `编辑配置：${profile.name}`;
   providerSelect.value = profile.providerId || "custom";
   updateModelSuggestions(providerSelect.value);
   nameInput.value = profile.name || "";
